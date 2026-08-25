@@ -5,12 +5,35 @@ const Budget = require('../models/Budget');
 const Bill = require('../models/Bill');
 const Quote = require('../models/Quotes');
 const User = require('../models/user');
-
+const client=require('../redis/client');
 exports.getDashboard = async (req, res) => {
   try {
     const userId = req.user.id;  
     const userObjectId = new mongoose.Types.ObjectId(userId);
+    const cachekey=`dashboard:${userId}`;
+    const start = Date.now();
+    const cacheValue =await client.hget(cachekey,"userId");
+    console.log("Redis HGET:", Date.now() - start, "ms");
+    if(cacheValue){
+          console.log("🔥 CACHE HIT");
 
+      const user =await client.hgetall(cachekey);
+      console.log("Redis HGETALL:", Date.now() - start, "ms");
+      return res.json({
+      userId:user.userId,
+      transactions:JSON.parse(user.transactions),
+      totalIncome:Number(user.totalIncome),
+      totalExpense:Number(user.totalExpense),
+      savings:Number(user.savings),
+      goals:JSON.parse(user.goals),
+      budgets:JSON.parse(user.budgets),
+      alerts:JSON.parse(user.alerts),
+      upcomingBills:JSON.parse(user.upcomingBills),
+      motivation:JSON.parse(user.motivation),
+      weeklyData:JSON.parse(user.weeklyData),
+      forecastData:JSON.parse(user.forecastData)
+    });
+    }
     const transactions = await Transaction.find({ userId })
       .sort({ date: -1 })
       .limit(5)
@@ -31,6 +54,7 @@ exports.getDashboard = async (req, res) => {
     const totalIncome = totalIncomeRes[0]?.total || 0;
     const totalExpense = totalExpenseRes[0]?.total || 0;
     const balance = totalIncome - totalExpense;
+    console.log("🔥 CACHE miss");
 
   
     const goals = await Goal.find({ userId }).sort({ createdAt: -1 }).limit(5).lean();
@@ -99,6 +123,21 @@ exports.getDashboard = async (req, res) => {
       const expense = monthlyExpense.find(i => i._id === m)?.total || 0;
       forecastData[m - 1] = (m === 1 ? 0 : forecastData[m - 2]) + (income - expense);
     }
+    await client.hset(cachekey,{
+      userId:userId,
+      transactions:JSON.stringify(transactions),
+      totalIncome:String(totalIncome),
+      totalExpense:String(totalExpense),
+      savings:String(balance),
+      goals:JSON.stringify(goals),
+      budgets:JSON.stringify(budgets),
+      alerts:JSON.stringify(alerts),
+      upcomingBills:JSON.stringify(upcomingBills),
+      motivation: JSON.stringify(randomQuote),
+      weeklyData:JSON.stringify(weeklyData),
+      forecastData:JSON.stringify(forecastData)
+    });
+      await client.expire(cachekey, 30);
 
     return res.json({
       userId,

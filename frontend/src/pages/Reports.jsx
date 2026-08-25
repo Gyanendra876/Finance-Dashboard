@@ -4,7 +4,6 @@ import SummaryCard from "../components/SummaryCard";
 import useAuth from "../hooks/useAuth";
 import { getData, postData } from "../services/api";
 import Chart from "chart.js/auto";
-import AIInsights from "../components/AIInsights";
 
 export default function Reports() {
   useAuth();
@@ -15,7 +14,6 @@ export default function Reports() {
     savings: 0,
   });
 
-  const [aiInsights, setAiInsights] = useState("Loading...");
   const [transactions, setTransactions] = useState([]);
   const [editingTx, setEditingTx] = useState(null);
   const [error, setError] = useState("");
@@ -30,6 +28,8 @@ export default function Reports() {
   const expenseIncomeChart = useRef(null);
   const monthlyChart = useRef(null);
 
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiReport, setAiReport] = useState(null);
   useEffect(() => {
     loadReports();
 
@@ -55,7 +55,6 @@ export default function Reports() {
         savings: data.savings || 0,
       });
 
-      setAiInsights(data.aiReport || "No insights available");
 
       setTransactions(data.transactions || []);
 
@@ -171,6 +170,23 @@ export default function Reports() {
       alert("Failed to delete transaction");
     }
   }
+  async function generateAIReport() {
+  try {
+    setAiLoading(true);
+
+    const data = await getData("ai-report");
+
+    console.log("FULL AI RESPONSE:", data);
+    console.log("AI REPORT:", data.report);
+    setAiReport(data.report);
+
+  } catch (err) {
+    console.error("AI Report Error:", err);
+    alert("Failed to generate AI report");
+  } finally {
+    setAiLoading(false);
+  }
+}
 
   return (
     <>
@@ -316,9 +332,272 @@ export default function Reports() {
           </div>
         )}
 
-        {/* AI INSIGHTS */}
-           <AIInsights transactions={transactions} />
-      </main>
+       {/* AI FINANCIAL REPORT */}
+       <section className="bg-white p-6 rounded-xl shadow">
+        <h2 className="text-xl font-semibold mb-4">
+          AI Financial Report
+        </h2>
+        <button
+        onClick={generateAIReport}
+        disabled={aiLoading}
+        className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400">
+        {aiLoading ? "Generating..." : "Generate AI Report"}
+        </button>
+        {aiReport && (
+  <div className="mt-6 space-y-6">
+
+    {/* TITLE */}
+    <div className="bg-white rounded-xl shadow p-6">
+      <h2 className="text-2xl font-bold text-gray-800">
+        {aiReport.title}
+      </h2>
+
+      <p className="text-gray-500 mt-1">
+        AI-powered analysis of your financial activity
+      </p>
+    </div>
+
+
+    {/* OVERVIEW */}
+    <div className="bg-white rounded-xl shadow p-6">
+
+      <h3 className="text-xl font-semibold mb-4">
+        Financial Overview
+      </h3>
+
+      <p className="text-gray-600 mb-6">
+        {aiReport.overview?.summary}
+      </p>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+
+        <div className="bg-gray-50 rounded-lg p-4">
+          <p className="text-sm text-gray-500">
+            Income
+          </p>
+
+          <p className="text-xl font-bold">
+            ₹{Number(
+              aiReport.overview?.income || 0
+            ).toLocaleString("en-IN")}
+          </p>
+        </div>
+
+
+        <div className="bg-gray-50 rounded-lg p-4">
+          <p className="text-sm text-gray-500">
+            Expenses
+          </p>
+
+          <p className="text-xl font-bold">
+            ₹{Number(
+              aiReport.overview?.expenses || 0
+            ).toLocaleString("en-IN")}
+          </p>
+        </div>
+
+
+        <div className="bg-gray-50 rounded-lg p-4">
+          <p className="text-sm text-gray-500">
+            Savings
+          </p>
+
+          <p className="text-xl font-bold">
+            ₹{Number(
+              aiReport.overview?.savings || 0
+            ).toLocaleString("en-IN")}
+          </p>
+        </div>
+
+
+        <div className="bg-gray-50 rounded-lg p-4">
+          <p className="text-sm text-gray-500">
+            Savings Rate
+          </p>
+
+          <p className="text-xl font-bold">
+            {aiReport.overview?.savingsRate || 0}%
+          </p>
+        </div>
+
+      </div>
+
+    </div>
+
+
+    {/* SPENDING ANALYSIS */}
+    <div className="bg-white rounded-xl shadow p-6">
+
+      <h3 className="text-xl font-semibold mb-4">
+        📊 Spending Analysis
+      </h3>
+
+      <p className="text-gray-600 mb-5">
+        {aiReport.spendingAnalysis?.summary}
+      </p>
+
+
+      {aiReport.spendingAnalysis?.highSpendingAreas?.length > 0 && (
+
+        <div className="mb-6">
+
+          <h4 className="font-semibold mb-3">
+            High Spending Areas
+          </h4>
+
+          <div className="space-y-2">
+
+            {aiReport.spendingAnalysis.highSpendingAreas.map(
+              (item, index) => (
+
+                <div
+                  key={index}
+                  className="bg-gray-50 p-3 rounded-lg"
+                >
+                  {item}
+                </div>
+
+              )
+            )}
+
+          </div>
+
+        </div>
+
+      )}
+
+
+      {aiReport.spendingAnalysis?.observations?.length > 0 && (
+
+        <div>
+
+          <h4 className="font-semibold mb-3">
+            Observations
+          </h4>
+
+          <div className="space-y-2">
+
+            {aiReport.spendingAnalysis.observations.map(
+              (item, index) => (
+
+                <div
+                  key={index}
+                  className="bg-gray-50 p-3 rounded-lg"
+                >
+                  {item}
+                </div>
+
+              )
+            )}
+
+          </div>
+
+        </div>
+
+      )}
+
+    </div>
+
+
+    {/* FINANCIAL ISSUES */}
+    <div className="bg-white rounded-xl shadow p-6">
+
+      <h3 className="text-xl font-semibold mb-4">
+        ⚠️ Financial Issues
+      </h3>
+
+      {aiReport.financialIssues?.length > 0 ? (
+
+        <div className="space-y-3">
+
+          {aiReport.financialIssues.map(
+            (issue, index) => (
+
+              <div
+                key={index}
+                className="bg-red-50 p-4 rounded-lg"
+              >
+                {issue}
+              </div>
+
+            )
+          )}
+
+        </div>
+
+      ) : (
+
+        <p className="text-green-600">
+          No significant financial issues were identified.
+        </p>
+
+      )}
+
+    </div>
+
+
+    {/* POSITIVE BEHAVIOR */}
+    <div className="bg-white rounded-xl shadow p-6">
+
+      <h3 className="text-xl font-semibold mb-4">
+        ✅ Positive Financial Behavior
+      </h3>
+
+      <div className="space-y-3">
+
+        {aiReport.positiveFinancialBehavior?.map(
+          (item, index) => (
+
+            <div
+              key={index}
+              className="bg-green-50 p-4 rounded-lg"
+            >
+              {item}
+            </div>
+
+          )
+        )}
+
+      </div>
+
+    </div>
+
+
+    {/* RECOMMENDATIONS */}
+    <div className="bg-white rounded-xl shadow p-6">
+
+      <h3 className="text-xl font-semibold mb-4">
+        💡 Recommendations
+      </h3>
+
+      <div className="space-y-3">
+
+        {aiReport.recommendations?.map(
+          (recommendation, index) => (
+
+            <div
+              key={index}
+              className="bg-blue-50 p-4 rounded-lg"
+            >
+              <span className="font-semibold">
+                {index + 1}.
+              </span>{" "}
+
+              {recommendation}
+
+            </div>
+
+          )
+        )}
+
+      </div>
+
+    </div>
+
+  </div>
+)}
+  </section>
+  </main>
     </>
   );
 }

@@ -12,6 +12,7 @@ app.use(express.urlencoded({ extended: true }));
 // ================= CORS FIX =================
 const allowedOrigin = "https://finance-dashboard-frontend-e8um.onrender.com";
 
+
 app.use((req, res, next) => {
   res.header("Access-Control-Allow-Origin", allowedOrigin);
   res.header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
@@ -29,6 +30,10 @@ app.use(cors({
   origin: allowedOrigin,
   credentials: true
 }));
+/*app.use(cors({
+  origin: 'http://localhost:5173',
+  credentials: true
+}));*/
 
 // ================= MONGODB =================
 mongoose.connect(process.env.MONGO_URI)
@@ -48,6 +53,7 @@ app.use('/api/dashboard', require('./routes/dashboardRoutes'));
 app.use('/api/transactions', require('./routes/transactionRoutes'));
 app.use('/api/nav', require('./routes/navRoutes'));
 app.use('/api/reports', require('./routes/reportRoutes'));
+app.use('/api/ai-report', require('./routes/aiReportRoutes'));
 app.use('/api/bills', require('./routes/bills'));
 
 // ================= HEALTH CHECK =================

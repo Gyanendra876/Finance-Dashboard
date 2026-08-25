@@ -7,10 +7,12 @@ exports.getBills=async (req, res) => {
 exports.addBill = async (req, res) => {
   try {
     const { title, amount, dueDate } = req.body;
+      console.log("bill added1");
     const bill = await Bill.create({
       userId: req.user,
       title, amount, dueDate
     });
+    console.log("bill added2");
     res.status(201).json({ msg: 'Bill added', bill });
   } catch (err) {
     console.error(err);
