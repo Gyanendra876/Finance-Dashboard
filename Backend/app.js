@@ -10,7 +10,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // ================= CORS FIX =================
-const allowedOrigin = "https://finance-dashboard-frontend-e8um.onrender.com";
+ const allowedOrigin = "https://finance-dashboard-frontend-e8um.onrender.com";
 
 
 app.use((req, res, next) => {
