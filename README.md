@@ -2,7 +2,7 @@
 
 A full-stack personal finance dashboard that helps users track transactions, analyze reports, and manage a mutual fund portfolio with real-time insights.
 
-Built using React, Node.js, Express, and MongoDB.
+Built using React, Node.js, Express, and MongoDB
 
 🚀 Features
 🔐 Authentication
